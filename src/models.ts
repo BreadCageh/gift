@@ -162,50 +162,71 @@ export function bowParts() {
   ];
 }
 
+// Each ring stores the centre of the fruit and the radius of its peel.
+// Closely spaced rings define the flared neck and tiny blossom at the tip.
 export function bananaShape() {
-  const profile: Point[] = [
-    [-1.76, 0.49, 0],
-    [-1.71, 0.41, 0],
-    [-1.59, 0.23, 0],
-    [-1.23, -0.19, 0.01],
-    [-0.7, -0.51, 0.02],
-    [0, -0.61, 0.02],
-    [0.64, -0.46, 0],
-    [1.08, -0.12, -0.03],
-    [1.35, 0.33, 0],
-    [1.44, 0.69, 0.06],
-    [1.47, 0.96, 0.08],
-    [1.63, 1.24, 0.1],
-    [1.67, 1.29, 0.1],
+  const rings = [
+    [-1.89, 0.38, 0, 0],
+    [-1.85, 0.33, 0, 0.082],
+    [-1.77, 0.25, 0, 0.105],
+    [-1.59, 0.065, 0.016, 0.205],
+    [-1.23, -0.224, 0.052, 0.333],
+    [-0.72, -0.44, 0.079, 0.419],
+    [-0.1, -0.51, 0.055, 0.468],
+    [0.48, -0.396, -0.012, 0.448],
+    [0.96, -0.13, -0.054, 0.391],
+    [1.29, 0.274, -0.04, 0.308],
+    [1.44, 0.62, 0.01, 0.208],
+    [1.465, 0.84, 0.04, 0.134],
+    [1.43, 1.055, 0.061, 0.111],
+    [1.36, 1.234, 0.069, 0.14],
+    [1.344, 1.27, 0.071, 0.151],
+    [1.331, 1.3, 0.073, 0.141],
+    [1.325, 1.314, 0.074, 0],
   ];
-  const spine = new T.CatmullRomCurve3(profile.map((p) => new V(...p)));
-  const sizes = [
-    0.001, 0.067, 0.135, 0.283, 0.364, 0.396, 0.367, 0.327, 0.228, 0.119, 0.099,
-    0.149, 0.001,
-  ];
-  const radius = new T.CatmullRomCurve3(
-    sizes.map((v, i) => new V(i, v, 0)),
+  const path = new T.CatmullRomCurve3(rings.map(([x, y, z]) => new V(x, y, z)));
+  const width = new T.CatmullRomCurve3(
+    rings.map((r, i) => new V(i, r[3], 0)),
     false,
     "catmullrom",
   );
-  return surface(
-    144,
-    64,
+  const rows = 192,
+    cols = 72;
+  const colors: number[] = [];
+  const base = new T.Color("#ffca34"),
+    amber = new T.Color("#da6a08"),
+    champagne = new T.Color("#ffed94");
+  const shell = surface(
+    rows,
+    cols,
     (t, s) => {
-      const a = s * 2 * PI,
-        tangent = spine.getTangent(t);
+      const a = 2 * PI * s,
+        tangent = path.getTangent(t);
       const up = new V(-tangent.y, tangent.x, 0).normalize();
       const side = new V().crossVectors(tangent, up);
-      const ridges =
-        1 + 0.031 * cos(5 * a + 0.65 * t) + 0.009 * cos(10 * a + 1.3 * t);
-      const r = radius.getPoint(t).y * ridges;
-      return spine
+      const line = 5 * a + 0.95 * t - 0.28;
+      const facet = cos(line);
+      const r =
+        width.getPoint(t).y * (1 + 0.025 * facet + 0.0045 * cos(2 * line));
+      // Deeper amber along the underside, pale gold on the five raised ribs.
+      const color = base
+        .clone()
+        .lerp(amber, 0.42 * Math.max(0, -cos(a)) + (0.23 * (1 - facet)) / 2)
+        .lerp(
+          champagne,
+          0.21 * Math.max(0, cos(a)) + 0.12 * pow((1 + facet) / 2, 5),
+        );
+      if (t > 0.94 || t < 0.095) color.lerp(amber, 0.52);
+      colors.push(color.r, color.g, color.b);
+      return path
         .getPoint(t)
         .addScaledVector(up, r * cos(a))
         .addScaledVector(side, r * 0.92 * sin(a));
     },
     true,
   );
+  shell.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  return shell;
 }
 
 export function sparkleShape() {

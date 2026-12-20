@@ -51,18 +51,55 @@ function makeMaterials() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 256, 256);
   velvet.map = new T.CanvasTexture(tex);
-  const banana = standard("#ffbe19", 0.9, 0.215);
+  const banana = new T.MeshPhysicalMaterial({
+    vertexColors: true,
+    metalness: 0.87,
+    roughness: 0.246,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.13,
+    envMapIntensity: 1.12,
+  });
   banana.side = T.DoubleSide;
   return {
     gold,
     banana,
     trim: standard("#ffcd52", 0.93, 0.19),
-    cut: standard("#94500e", 0.82, 0.33),
+    cut: standard("#703314", 0.68, 0.38),
     velvet,
     top,
     edge: standard("#2a0754", 0.36, 0.42),
     lining: new T.MeshBasicMaterial({ color: "#fff094", toneMapped: false }),
   };
+}
+
+// Anchor the flashes to ridges on the peel so they turn with the model.
+function Glints() {
+  const group = useRef<T.Group>(null!);
+  useFrame(({ clock }) => {
+    if (!group.current.parent?.visible) return;
+    group.current.children.forEach((star, i) => {
+      const t = clock.elapsedTime * 2.35 + i * 2.1;
+      const pulse = flight.reduced ? 0.46 : Math.max(0, Math.cos(t)) ** 8;
+      star.scale.setScalar(0.012 + 0.159 * pulse);
+      star.rotation.z = 0.13 + 0.22 * pulse;
+    });
+  });
+  const shape = useMemo(sparkleShape, []);
+  return (
+    <group ref={group}>
+      {(
+        [
+          [-0.87, -0.27, 0.45],
+          [1.23, 0.36, 0.28],
+          [0.39, -0.44, 0.43],
+        ] as Vec[]
+      ).map((position, i) => (
+        <mesh key={i} position={position} geometry={shape}>
+          <meshBasicMaterial color="#fffdeb" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 function Scene({ ready }: Pick<Props, "ready">) {
@@ -171,17 +208,17 @@ function Scene({ ready }: Pick<Props, "ready">) {
     prize.current.visible = pop > 0;
     prize.current.position.set(
       0,
-      -0.96 + 1.04 * rise + float,
+      -0.96 + 0.81 * rise + float,
       1.56 * (1 - rise),
     );
-    prize.current.scale.setScalar(0.04 + rise * 0.995 + flight.kick * 0.09);
+    prize.current.scale.setScalar(0.04 + rise * 1.075 + flight.kick * 0.09);
     prize.current.rotation.set(
       0.14 + 0.24 * y,
       -0.18 +
-        0.41 * Math.sin(a * 1.16) +
-        x * 0.6 +
+        0.34 * Math.sin(a * 0.94) +
+        x * 0.38 +
         (reduced ? 0 : 6.28 * (1 - rise)),
-      0.12 + 0.05 * Math.sin(a) + flight.kick * 0.15,
+      0.17 + 0.05 * Math.sin(a) + flight.kick * 0.15,
     );
   });
   return (
@@ -305,21 +342,22 @@ function Scene({ ready }: Pick<Props, "ready">) {
           </group>
         </group>
         <group ref={prize} visible={false}>
+          <Glints />
           <mesh geometry={banana} material={mat.banana} />
           <mesh
-            position={[-1.711, 0.427, 0]}
-            scale={[0.078, 0.107, 0.079]}
-            rotation-z={0.61}
+            position={[-1.851, 0.33, 0]}
+            scale={[0.094, 0.069, 0.089]}
+            rotation-z={0.79}
             material={mat.cut}
           >
             <sphereGeometry args={[1, 14, 12]} />
           </mesh>
           <mesh
-            position={[1.637, 1.251, 0.1]}
-            rotation-z={-0.56}
+            position={[1.33, 1.302, 0.073]}
+            rotation-z={0.41}
             material={mat.cut}
           >
-            <cylinderGeometry args={[0.123, 0.145, 0.054, 12]} />
+            <cylinderGeometry args={[0.118, 0.141, 0.04, 24]} />
           </mesh>
         </group>
       </group>

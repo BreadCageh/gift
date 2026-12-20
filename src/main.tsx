@@ -36,9 +36,9 @@ import "@fontsource-variable/vazirmatn";
 import "./style.css";
 
 const Stage = lazy(() => import("./Stage"));
-const logo = import.meta.env.BASE_URL + "banana.svg";
+const logo = import.meta.env.BASE_URL + "gift.svg";
 const shareText =
-  "من یه موز طلایی بردم و دیگه لازم نیست کار کنم! 😂🍌 تو هم شانست رو امتحان کن!";
+  "حدس نمی‌زنی چی توی این جعبه‌ست! 🎁 بازش کن ببین چی برنده می‌شی!";
 const reward = "شما برنده یک عدد موز طلایی شدید! 🍌";
 const fallbackPath = import.meta.env.BASE_URL;
 const hasWebGL = () => {
@@ -160,7 +160,11 @@ function Dialog({ kind, close }: { kind: Modal; close: () => void }) {
           <textarea
             readOnly
             onFocus={(e) => e.target.select()}
-            value={shareText + "\n" + location.href}
+            value={
+              shareText +
+              "\n" +
+              new URL(import.meta.env.BASE_URL, location.origin).href
+            }
           />
         )}
         <Button primary onClick={close}>
@@ -316,10 +320,10 @@ function App() {
     });
   }
   async function share() {
-    const url = location.href;
+    const url = new URL(import.meta.env.BASE_URL, location.origin).href;
     try {
       if (navigator.share) {
-        await navigator.share({ text: shareText, url, title: "موز طلایی" });
+        await navigator.share({ text: shareText, url, title: "هدیهٔ ویژه" });
         return;
       }
     } catch (error) {
@@ -374,9 +378,17 @@ function App() {
       <div className="rays" />
       <header className="absolute flex items-center justify-between w-full">
         <div className="brand flex items-center">
-          <img alt="" src={logo} />
+          <img alt="" src={won ? fallbackPath + "banana.svg" : logo} />
           <span>
-            موز <b>طلایی</b>
+            {won ? (
+              <>
+                موز <b>طلایی</b>
+              </>
+            ) : (
+              <>
+                هدیهٔ <b>ویژه</b>
+              </>
+            )}
           </span>
         </div>
         <div className="flex items-center gap-3" dir="ltr">
@@ -423,7 +435,9 @@ function App() {
           <div className="backup">
             <img src={fallbackPath + "base.webp"} alt="" />
             <img src={fallbackPath + "lid.webp"} alt="" />
-            <img src={fallbackPath + "prize.webp"} alt="" />
+            {phase !== "ready" && (
+              <img src={fallbackPath + "prize.webp"} alt="" />
+            )}
           </div>
         ) : (
           <Guard failed={failed}>
@@ -557,7 +571,7 @@ function App() {
       </AnimatePresence>
       {!active && (
         <div className="loader">
-          <img src={logo} alt="موز طلایی" />
+          <img src={logo} alt="هدیهٔ ویژه" />
           <div />
         </div>
       )}

@@ -568,7 +568,7 @@ textarea {
   translate: 0 calc(var(--pop) * -75%);
   rotate: calc(var(--pop) * 85deg);
 }
-.backup img:last-child {
+.backup img:nth-child(3) {
   opacity: var(--pop);
   translate: 0 calc((1 - var(--rise)) * 23%);
   scale: calc(0.35 + var(--rise) * 0.65);
