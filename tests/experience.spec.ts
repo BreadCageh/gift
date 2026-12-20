@@ -34,13 +34,23 @@ test("WebGL gift, prize, dialog, secret and replay", async ({
   await expect(page.getByRole("dialog")).toContainText("کوله‌پشتی خیالی");
   await byName("دمت گرم!").click();
   await byName("اشتراک‌گذاری").click();
-  await expect(page.getByRole("status")).toContainText("کپی شد");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  for (const app of ["تلگرام", "واتساپ"]) {
+    const target = new URL(
+      (await dialog.getByRole("link", { name: app }).getAttribute("href"))!,
+    );
+    expect(target.hostname).toBe(app === "تلگرام" ? "t.me" : "wa.me");
+    expect(decodeURIComponent(target.search)).toContain(page.url());
+    expect(decodeURIComponent(target.search)).not.toMatch(/موز|🍌/);
+  }
+  await byName("کپی لینک").click();
+  await expect(dialog.getByRole("status")).toContainText("کپی شد");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     page.url(),
   );
-  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toMatch(
-    /موز|🍌/,
-  );
+  await byName("بستن").click();
+  await expect(dialog).toHaveCount(0);
   await byName("موز طلایی").click({ clickCount: 7 });
   await expect(page.getByRole("status")).toContainText("دیگه چقدر موز");
   await expect(page.locator(".rain img").first()).toBeAttached();
@@ -100,7 +110,10 @@ test("touch, reduced motion and WebGL fallback", async ({ browser }) => {
     )
     .toBeGreaterThan(0);
   await page.getByText("اشتراک‌گذاری").tap();
+  await page.getByText("اشتراک‌گذاری با دستگاه").tap();
   await expect(page).toHaveTitle(page.url());
+  await page.getByLabel("بستن").tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   for (const [width, height] of [
     [320, 568],
     [390, 844],
@@ -114,4 +127,34 @@ test("touch, reduced motion and WebGL fallback", async ({ browser }) => {
     await expect(page.getByText("دوباره امتحان کن")).toBeInViewport();
   }
   await page.close();
+});
+
+test("cancelled sharing and denied clipboard keep a selectable clean link", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      value: async () => {
+        throw new DOMException("cancel", "AbortError");
+      },
+    });
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await page.goto("./?from=test#test");
+  await page.getByRole("button", { name: "بازش کن!", exact: true }).click();
+  await page.getByRole("button", { name: "اشتراک‌گذاری", exact: true }).click();
+  await page.getByText("اشتراک‌گذاری با دستگاه").click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("status")).toContainText("گزینه‌های دیگه");
+  await panel.getByText("کپی لینک").click();
+  await expect(panel.getByRole("status")).toContainText("انتخاب‌شده");
+  expect(
+    await panel.getByLabel("لینک هدیه").evaluate((el) => {
+      const f = el as HTMLInputElement;
+      return f.value.slice(f.selectionStart!, f.selectionEnd!);
+    }),
+  ).toBe(new URL("./", page.url()).href);
+  await expect(panel.getByText("کپی لینک")).toBeInViewport();
 });

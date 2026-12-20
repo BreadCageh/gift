@@ -18,6 +18,9 @@ import {
 } from "motion/react";
 import {
   CircleHelp,
+  Copy,
+  Send,
+  MessageCircle,
   Crown,
   Gift,
   RotateCcw,
@@ -117,7 +120,92 @@ function Button({
   );
 }
 
-type Modal = "claim" | "help" | "copy";
+function SharePanel() {
+  const link = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState("");
+  const url = new URL("./", location.href).href;
+  const data = { title: "هدیهٔ ویژه", text: shareText, url };
+  const encoded = encodeURIComponent;
+
+  async function send() {
+    setNotice("");
+    try {
+      await navigator.share(data);
+    } catch (error) {
+      setNotice(
+        (error as Error).name === "AbortError"
+          ? "می‌تونی لینک رو کپی کنی یا از گزینه‌های دیگه بفرستی."
+          : "ارسال از این مرورگر ممکن نشد. لینک رو کپی کن.",
+      );
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice("لینک کپی شد!");
+    } catch {
+      const field = link.current;
+      if (!field) return;
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, url.length);
+      setNotice(
+        "لینک انتخاب‌شده رو با گزینهٔ «کپی» مرورگرت بردار.",
+      );
+    }
+  }
+
+  return (
+    <div className="share-panel">
+      <p>این جعبه رو برای دوستات بفرست، فقط نگو توش چیه!</p>
+      <div className="share-links">
+        <a
+          className="glass"
+          href={`https://t.me/share/url?url=${encoded(url)}&text=${encoded(shareText)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Send size={19} />
+          تلگرام
+        </a>
+        <a
+          className="glass"
+          href={`https://wa.me/?text=${encoded(shareText + "\n" + url)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={20} />
+          واتساپ
+        </a>
+      </div>
+      {typeof navigator.share === "function" && (
+        <button className="share-device" onClick={send}>
+          <Share2 size={18} />
+          اشتراک‌گذاری با دستگاه
+        </button>
+      )}
+      <input
+        ref={link}
+        aria-label="لینک هدیه"
+        dir="ltr"
+        readOnly
+        value={url}
+        onFocus={(e) => e.currentTarget.select()}
+        onClick={(e) => e.currentTarget.select()}
+      />
+      <Button primary onClick={copy}>
+        <Copy size={18} />
+        کپی لینک
+      </Button>
+      <div role="status" aria-live="polite">
+        {notice}
+      </div>
+    </div>
+  );
+}
+
+type Modal = "claim" | "help" | "share";
 function Dialog({ kind, close }: { kind: Modal; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -148,7 +236,7 @@ function Dialog({ kind, close }: { kind: Modal; close: () => void }) {
             ? "موز طلایی با موفقیت به کوله‌پشتی خیالی شما اضافه شد! 😂🍌"
             : kind === "help"
               ? "چطوری جایزه‌م رو بگیرم؟"
-              : "این پیام رو کپی کن و بفرست"}
+              : "اشتراک‌گذاری هدیه"}
         </h2>
         {kind === "help" && (
           <p>
@@ -156,20 +244,13 @@ function Dialog({ kind, close }: { kind: Modal; close: () => void }) {
             جایزه» رو انتخاب کن. یه راز هم هست… هفت بار روی جایزه‌ات بزن!
           </p>
         )}
-        {kind === "copy" && (
-          <textarea
-            readOnly
-            onFocus={(e) => e.target.select()}
-            value={
-              shareText +
-              "\n" +
-              new URL(import.meta.env.BASE_URL, location.origin).href
-            }
-          />
+        {kind === "share" ? (
+          <SharePanel />
+        ) : (
+          <Button primary onClick={close}>
+            دمت گرم!
+          </Button>
         )}
-        <Button primary onClick={close}>
-          دمت گرم!
-        </Button>
       </div>
     </motion.dialog>
   );
@@ -318,23 +399,6 @@ function App() {
         });
       },
     });
-  }
-  async function share() {
-    const url = new URL(import.meta.env.BASE_URL, location.origin).href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ text: shareText, url, title: "هدیهٔ ویژه" });
-        return;
-      }
-    } catch (error) {
-      if ((error as Error).name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(shareText + "\n" + url);
-      message("پیام و لینک کپی شد!");
-    } catch {
-      setModal("copy");
-    }
   }
   function tap() {
     if (!won || rain) return;
@@ -515,7 +579,7 @@ function App() {
                       <Gift />
                       دریافت جایزه
                     </Button>
-                    <Button onClick={share}>
+                    <Button onClick={() => setModal("share")}>
                       <Share2 />
                       اشتراک‌گذاری
                     </Button>

@@ -16,7 +16,7 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 button:focus-visible,
-textarea:focus-visible {
+dialog :is(input, a):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 5px;
 }
@@ -502,9 +502,71 @@ dialog button.gold {
   min-width: 160px;
   font-size: 19px;
 }
-textarea {
+
+dialog.glass:has(.share-panel) {
+  max-height: 92svh;
+  overflow-y: auto;
+}
+dialog.glass:has(.share-panel) > div {
+  padding: 25px clamp(16px, 5vw, 28px) 16px;
+  gap: 10px;
+}
+dialog:has(.share-panel) .logo {
+  width: 52px;
+}
+.share-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   width: 100%;
-  min-height: 130px;
+}
+.share-panel p {
+  font-size: 15px;
+  line-height: 1.75;
+}
+.share-links {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.share-links a,
+.share-device {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  font-weight: 700;
+  border-radius: 22px;
+}
+.share-links a:hover,
+.share-device:hover {
+  background: #fff2;
+}
+.share-links a:first-child svg {
+  color: #81d6ff;
+}
+.share-links a:last-child svg {
+  color: #6af0aa;
+}
+.share-device {
+  color: #fff3bc;
+  font-size: 15px;
+}
+.share-panel input {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid #ffffff36;
+  background: #08061566;
+  color: #eee5ff;
+  padding: 12px;
+  font: 14px system-ui;
+  user-select: all;
+}
+.share-panel [role="status"] {
+  min-height: 24px;
+  color: #ffe479;
+  font-size: 14px;
 }
 .toast.glass {
   top: 3%;
